@@ -53,11 +53,13 @@
 </main>
 <script>
 const KEY='ikes-money-manager-v1';
+const BUDGET_KEY='my-manager-budget-records-v1';
 const defaults={accounts:[{id:'mtn',name:'MTN MoMo',opening:0},{id:'gcb',name:'GCB Bank',opening:0},{id:'pay',name:'Payoneer',opening:0}],transactions:[],budgets:[]};
-let data=load();data.budgets=Array.isArray(data.budgets)?data.budgets:[];
+let data=load();data.budgets=loadBudgets(data.budgets);
 let editingId=null;
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||structuredClone(defaults)}catch{return structuredClone(defaults)}}
-function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function loadBudgets(fallback){try{const saved=localStorage.getItem(BUDGET_KEY);if(saved!==null){const parsed=JSON.parse(saved);if(Array.isArray(parsed))return parsed;}const initial=Array.isArray(fallback)?fallback:[];if(initial.length)localStorage.setItem(BUDGET_KEY,JSON.stringify(initial));return initial;}catch{return Array.isArray(fallback)?fallback:[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(BUDGET_KEY,JSON.stringify(data.budgets||[]));render()}catch(err){alert('My Manager could not save your changes in this browser. Please check available device storage and browser site settings. Your current screen has not been cleared.')}}
 const money=n=>'GH₵'+Number(n||0).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const el=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
