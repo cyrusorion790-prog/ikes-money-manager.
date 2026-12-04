@@ -82,8 +82,10 @@ function parsePastedTransaction(raw){
  let desc=text.match(/\bDesc\s*:\s*(.*?)\s*(?=\bDate\s*:|$)/i);
  if(desc&&desc[1].trim())found.note=desc[1].trim();
  if(!found.note){
+  let paymentTo=text.match(/\bPayment\s+for\s+GHS\s*[0-9,.]+\s+to\s+(.+?)(?=\s*\.\s*(?:Current Balance|Financial Transaction)|$)/i);
   let payee=text.match(/\bCash[\s-]?Out\s+made\s+for\s+GHS\s*[0-9,.]+\s+to\s+(.+?)(?=\.\s*(?:Current Balance|Financial Transaction)|$)/i);
-  if(payee)found.note='Cash-out to '+payee[1].trim();
+  if(paymentTo)found.note='Payment to '+paymentTo[1].trim();
+  else if(payee)found.note='Cash-out to '+payee[1].trim();
   else if(/\bMTN AIRTIME\b/i.test(text))found.note='MTN airtime purchase';
   else if(/\bSpotify\b/i.test(text))found.note='Spotify subscription';
   else if(/\bMoMoBoost\b/i.test(text))found.note='MoMoBoost transaction';
@@ -100,7 +102,7 @@ function parsePastedTransaction(raw){
   if(idMatch)found.reference=idMatch[1];
  }
  // Transaction direction and type.
- if(/\b(repaid\s+from your account|has been repaid|cash[\s-]?out made|payment made for|payment to|payment of|used on|debited|airtime|withdrawn|you paid)\b/i.test(low))found.type='expense';
+ if(/\b(repaid\s+from your account|has been repaid|cash[\s-]?out made|payment made for|payment\s+for|payment to|payment of|used on|debited|airtime|withdrawn|you paid)\b/i.test(low))found.type='expense';
  else if(/\b(credited|has been credited|payment received|received for|received from|deposit|cashback)\b/i.test(low))found.type='income';
  else if(/\b(transfer between|moved from .* to|transferred from .* to)\b/i.test(low))found.type='transfer';
  // Detect GCB alerts by their account/description/balance layout, even without the bank name.
@@ -124,10 +126,10 @@ function parsePastedTransaction(raw){
   ['Transport',['transport','taxi','uber','bolt','fuel','petrol']],
   ['Food',['groceries','foodstuff','market','food']],
   ['Eating out',['restaurant','eatery','lunch','dinner','takeaway']],
-  ['Airtime & data',['airtime','data bundle','internet bundle']],
+  ['Airtime & data',['airtime','data bundle','internet bundle','mtn bundle']],
   ['Subscriptions',['spotify','netflix','subscription','monthly plan']],
   ['Loans & repayments',['momoboost','loan repayment','loan','repayment','repaid']],
-  ['Bills',['bill','subscription fee']],
+  ['Bills',['bill','subscription fee','bills.inv']],
   ['Health',['hospital','pharmacy','medicine']],
   ['Education',['school fees','tuition','books']],
   ['Shopping',['clothes','shopping','clothing']],
