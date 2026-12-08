@@ -48,14 +48,14 @@
 <label>Budget month<input id="budgetMonth" type="month" required></label><label>Budget for<select id="budgetScope"><option value="personal">Personal</option><option value="business">Business</option></select></label>
 <label>Category<select id="budgetCategory"><option>Food</option><option>Transport</option><option>Housing</option><option>Bills</option><option>Airtime &amp; data</option><option>Health</option><option>Education</option><option>Family</option><option>Giving</option><option>Investments</option><option>Eating out</option><option>Entertainment</option><option>Shopping</option><option>Subscriptions</option><option>Snacks &amp; treats</option><option>Impulse purchases</option><option>Materials</option><option>Labour</option><option>Tools &amp; equipment</option><option>Workshop rent</option><option>Utilities</option><option>Repairs &amp; maintenance</option><option>Packaging</option><option>Marketing</option><option>Other business</option><option>Other</option></select></label>
 <label>Monthly limit (GH₵)<input id="budgetLimit" type="number" min="0.01" step="0.01" required placeholder="e.g. 300"></label><div class="full actions"><button class="btn primary" type="submit">Save / update budget</button></div></form><div id="budgetList" class="section"></div></div></section>
-<section id="backup" class="hidden"><div class="card"><h2>Backup your data</h2><p class="muted">Download a copy of your transactions and balances. Keep it somewhere safe.</p><div class="actions"><button class="btn primary" id="exportJson">Download full backup</button><button class="btn" id="exportCsv">Download transactions CSV</button><label class="btn" style="cursor:pointer">Restore backup<input id="restore" type="file" accept="application/json" hidden></label></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h2>Starting balances</h2><p class="muted">Set the amount currently in each account. This does not change your past transactions.</p><form id="balanceForm"><label>MTN MoMo (GH₵)<input id="balMtn" type="number" step=".01"></label><label>GCB Bank (GH₵)<input id="balGcb" type="number" step=".01"></label><label>Payoneer (GH₵ equivalent)<input id="balPay" type="number" step=".01"></label><div class="full actions"><button class="btn primary">Save balances</button></div></form><p class="muted">Payoneer balance is recorded in Ghana cedi equivalent in this first version. You can update it manually using the current exchange rate.</p></div></section>
+<section id="backup" class="hidden"><div class="card"><h2>Backup your data</h2><p class="muted">Download a copy of your transactions and balances. Keep it somewhere safe.</p><div class="actions"><button class="btn primary" id="exportJson">Download full backup</button><button class="btn" id="exportCsv">Download transactions CSV</button><label class="btn" style="cursor:pointer">Restore backup<input id="restore" type="file" accept="application/json" hidden></label></div><div class="section card" style="background:#f8fafc"><h3>Import transactions</h3><p class="muted">Choose a My Manager transaction-import JSON file. The app will preview valid rows, skip duplicates and ask before saving anything.</p><label>Import file<input id="importTransactionsFile" type="file" accept="application/json,.json"></label><div id="importPreview" class="section muted" aria-live="polite">No import file selected.</div><button class="btn primary" id="confirmImport" type="button" disabled>Import reviewed transactions</button></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h2>Starting balances</h2><p class="muted">Set the amount currently in each account. This does not change your past transactions.</p><form id="balanceForm"><label>MTN MoMo (GH₵)<input id="balMtn" type="number" step=".01"></label><label>GCB Bank (GH₵)<input id="balGcb" type="number" step=".01"></label><label>Payoneer (GH₵ equivalent)<input id="balPay" type="number" step=".01"></label><label>Cash (GH₵)<input id="balCash" type="number" step=".01"></label><div class="full actions"><button class="btn primary">Save balances</button></div></form><p class="muted">Payoneer balance is recorded in Ghana cedi equivalent in this first version. You can update it manually using the current exchange rate.</p></div></section>
 <footer> My Manager · Version 1 · Your data stays in this browser unless you export it.</footer>
 </main>
 <script>
 const KEY='ikes-money-manager-v1';
 const BUDGET_KEY='my-manager-budget-records-v1';
-const defaults={accounts:[{id:'mtn',name:'MTN MoMo',opening:0},{id:'gcb',name:'GCB Bank',opening:0},{id:'pay',name:'Payoneer',opening:0}],transactions:[],budgets:[]};
-let data=load();if(!Array.isArray(data.budgets))data.budgets=loadBudgets();
+const defaults={accounts:[{id:'mtn',name:'MTN MoMo',opening:0},{id:'gcb',name:'GCB Bank',opening:0},{id:'pay',name:'Payoneer',opening:0},{id:'cash',name:'Cash',opening:0}],transactions:[],budgets:[]};
+let data=load();if(!Array.isArray(data.budgets))data.budgets=loadBudgets();if(!Array.isArray(data.accounts))data.accounts=structuredClone(defaults.accounts);if(!data.accounts.some(a=>a.id==='cash'))data.accounts.push({id:'cash',name:'Cash',opening:0});
 let editingId=null;
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||structuredClone(defaults)}catch{return structuredClone(defaults)}}
 function loadBudgets(fallback){try{const saved=localStorage.getItem(BUDGET_KEY);if(saved!==null){const parsed=JSON.parse(saved);if(Array.isArray(parsed))return parsed;}const initial=Array.isArray(fallback)?fallback:[];if(initial.length)localStorage.setItem(BUDGET_KEY,JSON.stringify(initial));return initial;}catch{return Array.isArray(fallback)?fallback:[]}}
@@ -191,7 +191,7 @@ const flexible=['Eating out','Entertainment','Shopping','Subscriptions','Snacks 
 const flexibleRows=entries.filter(([name])=>flexible.some(x=>x.toLowerCase()===name.toLowerCase()));
 el('cutback').innerHTML=flexibleRows.length?'<p><strong>Start by reviewing these:</strong></p>'+flexibleRows.map(([name,value])=>'<p>'+esc(name)+' <strong style="float:right">'+money(value)+'</strong></p><small class="muted">Possible saving if reduced by 25%: '+money(value*.25)+'</small>').join('<hr style="border:0;border-top:1px solid var(--line);margin:10px 0">'):'<p class="muted">No spending recorded yet in the app’s discretionary categories for this month. If you use another category for treats or optional purchases, consider recording it under a specific category so the report can identify it.</p>';
 for(const scope of ['personal','business']){let st=tx.filter(t=>(t.scope||'personal')===scope&&t.date.startsWith(m)),si=st.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0),so=st.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0),prefix=scope==='personal'?'p':'b';el(prefix+'Income').textContent=money(si);el(prefix+'Expense').textContent=money(so);el(prefix+'Net').textContent=money(si-so)}
-populateSelects();renderBudgets();renderBudgetHistory();el('balMtn').value=data.accounts.find(a=>a.id==='mtn').opening;el('balGcb').value=data.accounts.find(a=>a.id==='gcb').opening;el('balPay').value=data.accounts.find(a=>a.id==='pay').opening;
+populateSelects();renderBudgets();renderBudgetHistory();el('balMtn').value=data.accounts.find(a=>a.id==='mtn').opening;el('balGcb').value=data.accounts.find(a=>a.id==='gcb').opening;el('balPay').value=data.accounts.find(a=>a.id==='pay').opening;el('balCash').value=data.accounts.find(a=>a.id==='cash').opening;
 }
 function populateSelects(){let opts=data.accounts.map(a=>'<option value="'+a.id+'">'+a.name+'</option>').join('');['account','toAccount'].forEach(id=>{let old=el(id).value;el(id).innerHTML=opts;if([...el(id).options].some(o=>o.value===old))el(id).value=old});let f=el('filterAccount'),old=f.value;f.innerHTML='<option value="all">All accounts</option>'+opts;if([...f.options].some(o=>o.value===old))f.value=old}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['dashboard','add','history','reports','budgets','backup'].forEach(id=>el(id).classList.toggle('hidden',id!==b.dataset.tab));render()}));
@@ -232,9 +232,40 @@ function renderBudgets(){
 }
 el('budgetForm').addEventListener('submit',e=>{e.preventDefault();const month=el('budgetMonth').value,scope=el('budgetScope').value,category=el('budgetCategory').value,limit=Number(el('budgetLimit').value);if(!month||!(limit>0))return alert('Choose a month and enter a budget greater than zero.');const existing=data.budgets.find(b=>b.month===month&&b.scope===scope&&b.category===category);if(existing)existing.limit=Number(limit.toFixed(2));else data.budgets.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),month,scope,category,limit:Number(limit.toFixed(2))});save();el('budgetLimit').value='';alert(existing?'Budget updated.':'Budget saved.');});
 el('budgetList').addEventListener('click',e=>{const btn=e.target.closest('[data-budget-delete]');if(!btn)return;if(!confirm('Remove this budget? Your transactions will not be changed.'))return;data.budgets=data.budgets.filter(b=>b.id!==btn.dataset.budgetDelete);save();});
-el('balanceForm').addEventListener('submit',e=>{e.preventDefault();data.accounts.find(a=>a.id==='mtn').opening=Number(el('balMtn').value)||0;data.accounts.find(a=>a.id==='gcb').opening=Number(el('balGcb').value)||0;data.accounts.find(a=>a.id==='pay').opening=Number(el('balPay').value)||0;save();alert('Starting balances saved.')});
+el('balanceForm').addEventListener('submit',e=>{e.preventDefault();data.accounts.find(a=>a.id==='mtn').opening=Number(el('balMtn').value)||0;data.accounts.find(a=>a.id==='gcb').opening=Number(el('balGcb').value)||0;data.accounts.find(a=>a.id==='pay').opening=Number(el('balPay').value)||0;data.accounts.find(a=>a.id==='cash').opening=Number(el('balCash').value)||0;save();alert('Starting balances saved.')});
 function download(name,content,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 el('exportJson').onclick=()=>download('my-manager-backup.json',JSON.stringify(data,null,2),'application/json');
+let pendingImport=null;
+el('importTransactionsFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];pendingImport=null;el('confirmImport').disabled=true;
+ if(!file){el('importPreview').textContent='No import file selected.';return;}
+ try{
+  if(file.size>2*1024*1024)throw Error('Import file exceeds the 2 MB limit.');
+  const parsed=JSON.parse(await file.text()),rows=Array.isArray(parsed)?parsed:parsed.transactions;
+  if(!Array.isArray(rows))throw Error('The file must contain a transactions array.');
+  const allowedAccounts=new Set(data.accounts.map(a=>a.id)),valid=[],problems=[];
+  rows.forEach((t,i)=>{
+   const date=normalizeBackupDate(t?.date),amount=Number(t?.amount);
+   if(!t||typeof t!=='object'||!['income','expense','transfer'].includes(t.type)||!['personal','business'].includes(t.scope||'personal')||!Number.isFinite(amount)||amount<=0||!allowedAccounts.has(t.account)||!date||(t.type==='transfer'&&(!allowedAccounts.has(t.toAccount)||t.toAccount===t.account))){problems.push('Row '+(i+1)+': invalid or incomplete fields.');return;}
+   const item={id:typeof t.id==='string'&&t.id.length<150?t.id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+i),type:t.type,scope:t.scope||'personal',amount:Number(amount.toFixed(2)),account:t.account,toAccount:t.type==='transfer'?t.toAccount:null,category:typeof t.category==='string'?t.category.slice(0,100):'Other',date,reference:typeof t.reference==='string'?t.reference.slice(0,100):'',note:typeof t.note==='string'?t.note.slice(0,300):'',created:Number.isFinite(Number(t.created))?Number(t.created):Date.now()+i};
+   const duplicate=data.transactions.some(x=>x.id===item.id||(item.reference&&x.reference===item.reference&&x.account===item.account&&x.type===item.type&&Number(x.amount)===item.amount));
+   if(duplicate){problems.push('Row '+(i+1)+': possible duplicate skipped.');return;}
+   valid.push(item);
+  });
+  pendingImport=valid;
+  el('importPreview').textContent='Found '+rows.length+' row(s). Ready to import: '+valid.length+'. Skipped: '+(rows.length-valid.length)+'. '+problems.slice(0,8).join(' ');
+  el('confirmImport').disabled=!valid.length;
+ }catch(err){el('importPreview').textContent='Import check failed: '+(err.message||'Invalid file.');}
+});
+el('confirmImport').addEventListener('click',()=>{
+ if(!pendingImport?.length)return;
+ const duplicates=pendingImport.filter(t=>data.transactions.some(x=>x.id===t.id||(t.reference&&x.reference===t.reference&&x.account===t.account&&x.type===t.type&&Number(x.amount)===t.amount)));
+ const fresh=pendingImport.filter(t=>!duplicates.includes(t));
+ if(!fresh.length){alert('No new transactions to import.');return;}
+ if(!confirm('Save '+fresh.length+' transaction(s) to this device? Existing records will be kept.'))return;
+ const before=data.transactions.length;data.transactions.push(...fresh);
+ if(save()){alert((data.transactions.length-before)+' transaction(s) imported and saved.');pendingImport=null;el('importTransactionsFile').value='';el('importPreview').textContent='Import complete.';el('confirmImport').disabled=true;}
+});
 el('exportCsv').onclick=()=>{let lines=[['Date','Purpose','Type','Amount GHS','Account','To account','Category','Reference','Note'],...data.transactions.map(t=>[t.date,t.scope||'personal',t.type,t.amount,data.accounts.find(a=>a.id===t.account)?.name||'',data.accounts.find(a=>a.id===t.toAccount)?.name||'',t.category||'',t.reference||'',t.note||''])];download('my-manager-transactions.csv',lines.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')};
 function normalizeBackupDate(value){
  if(typeof value!=='string')return '';
@@ -252,10 +283,10 @@ function normalizeBackupDate(value){
 function validDateParts(y,m,d){const date=new Date(Date.UTC(y,m-1,d));return y>=2000&&y<=2100&&date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d}
 function validateBackup(d){
  if(!d||typeof d!=='object'||!Array.isArray(d.accounts)||!Array.isArray(d.transactions))return 'The file is missing the accounts or transactions sections.';
- if(d.accounts.length!==3)return 'The backup does not contain the three expected accounts.';
+ if(d.accounts.length!==3&&d.accounts.length!==4)return 'The backup does not contain the expected accounts.';
  if(d.budgets!==undefined&&!Array.isArray(d.budgets))return 'The backup budget section is invalid.';
  if(Array.isArray(d.budgets))for(const b of d.budgets){if(!b||typeof b!=='object'||typeof b.month!=='string'||!/^20\d{2}-\d{2}$/.test(b.month)||!['personal','business'].includes(b.scope)||typeof b.category!=='string'||!Number.isFinite(Number(b.limit))||Number(b.limit)<=0)return 'A budget record is invalid.';}
- const expected=['mtn','gcb','pay'];
+ const expected=d.accounts.length===3?['mtn','gcb','pay']:['mtn','gcb','pay','cash'];
  for(let i=0;i<d.accounts.length;i++){const a=d.accounts[i];if(!a||a.id!==expected[i]||typeof a.name!=='string'||!Number.isFinite(Number(a.opening)))return 'An account record is invalid.';}
  const accountIds=new Set(d.accounts.map(a=>a.id));
  for(const t of d.transactions){
@@ -282,7 +313,7 @@ el('restore').addEventListener('change',async e=>{
   const summary='Backup check passed.\\n\\nIt contains '+d.transactions.length+' transactions ('+income+' income, '+expenses+' expenses, '+transfers+' transfers).\\n\\nRestoring will replace the records currently saved on this device. Before replacing them, My Manager will download a safety copy of your current data. Continue?';
   if(confirm(summary)){
    download('my-manager-before-restore-'+today()+'.json',JSON.stringify(data,null,2),'application/json');
-   data=d;data.budgets=Array.isArray(data.budgets)?data.budgets:[];save();
+   data=d;if(!data.accounts.some(a=>a.id==='cash'))data.accounts.push({id:'cash',name:'Cash',opening:0});data.budgets=Array.isArray(data.budgets)?data.budgets:[];save();
    alert('Backup restored successfully. A safety copy of the previous data was downloaded. Keep both files somewhere safe.');
   }
  }catch(err){alert('Backup not restored. '+(err.message||'The file is not valid.'));}
